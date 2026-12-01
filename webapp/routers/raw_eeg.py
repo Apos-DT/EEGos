@@ -21,7 +21,8 @@ from ..services import _id_for
 from ..record_store import managed
 
 router=APIRouter(prefix="/api/eeg/raw")
-EEG_PYTHON=os.environ.get("EEG_PROCESS_PYTHON",str(ROOT/".venv-eeg"/"Scripts"/"python.exe"))
+from eeg_emostudio.paths import EEG_PROCESS_PYTHON
+EEG_PYTHON = EEG_PROCESS_PYTHON
 
 
 class RawRequest(BaseModel):

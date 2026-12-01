@@ -16,6 +16,7 @@ import copy
 import fnmatch
 import functools
 import os
+import sys
 import time
 from pathlib import Path
 from stat import S_ISDIR
@@ -50,6 +51,7 @@ UPLOAD_DIR = paths.UPLOADS_DIR
 RAW_DIR = paths.RAW_DIR
 PROCESSED_DIR = paths.PROCESSED_DIR
 SEED_IV_DIR = paths.SEED_IV_DIR
+EXTERNAL_DATA_DIR = paths.EXTERNAL_DATA_DIR
 
 AUDIT_DIR = paths.AUDIT_DIR
 AUDIT_PROBE_DIR = paths.AUDIT_PROBE_DIR
@@ -86,12 +88,11 @@ WEB_RELOAD = os.environ.get("EEG_WEB_RELOAD", "0").strip().lower() in {"1", "tru
 # 为空表示不校验；公开问卷路径（/q、/api/public）永远不校验。
 ACCESS_TOKEN = os.environ.get("EEG_WEB_TOKEN", "").strip()
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-# Optional research sidecar. Its implementation stays outside this application;
-# the Web layer only starts its CLI and collects the standard experiment output.
-DDA_REPO_DIR = Path(os.environ.get("EEG_DDA_REPO", str(ROOT.parent / "DDA-reproduction"))).expanduser().resolve()
+# Bundled DDA implementation; training remains in an independent process.
+DDA_REPO_DIR = paths._resolve("EEG_DDA_REPO", Path(__file__).resolve().parent / "integrations" / "dda_engine")
 DDA_PYTHON = os.environ.get(
     "EEG_DDA_PYTHON",
-    str(DDA_REPO_DIR / ".venv" / "Scripts" / "python.exe"),
+    str(paths._resolve("EEG_DDA_PYTHON", Path(sys.executable))),
 ).strip()
 
 paths.ensure_dirs()

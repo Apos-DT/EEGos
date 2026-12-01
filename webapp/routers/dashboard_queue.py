@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from eeg_emostudio.paths import logical_path, resolve_runtime_path
+
 import json
 from typing import Literal
 
@@ -21,7 +23,7 @@ _TRAINING = {"train", "external_reproduction"}
 def _raw_progress(row):
     if row["kind"] != "eeg_raw" or not (output := row["runtime"].get("output")):
         return {}
-    directory = (ROOT / output).resolve()
+    directory = resolve_runtime_path(output)
     if directory == OUTPUT_DIR.resolve() or not directory.is_relative_to(OUTPUT_DIR.resolve()):
         return {}
     try:
@@ -41,7 +43,7 @@ def _scopes(row, options, features):
     feature = features.get(str(feature_id)) or features.get(str(source))
     if not feature and isinstance(source, str) and source.lower().endswith(".npz"):
         try:
-            feature = features.get(str((ROOT / source).resolve()))
+            feature = features.get(str(resolve_runtime_path(source)))
         except (OSError, RuntimeError, ValueError):
             pass
     scopes = dashboard._record_scope(params, options)
@@ -78,7 +80,7 @@ def _queue_data(dataset):
             for feature in services.list_feature_datasets():
                 features[feature["id"]] = feature
                 features[feature["path"]] = feature
-                features[str((ROOT / feature["path"]).resolve())] = feature
+                features[str(resolve_runtime_path(feature["path"]))] = feature
         rows = [row for row in rows if dataset in _scopes(row, options, features)]
 
     rows.sort(key=lambda row: row.get("started_at") or row.get("created_at") or "", reverse=True)

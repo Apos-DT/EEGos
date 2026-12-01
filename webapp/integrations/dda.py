@@ -1,4 +1,4 @@
-"""Process boundary for the external DDA paper reproduction sidecar."""
+"""Run the bundled DDA implementation in its own training process."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def run_dda(
     upstream_model = DDA_REPO_DIR / "UDDA" / "seed4" / "network.py"
     if not runner.is_file() or not upstream_model.is_file():
         raise FileNotFoundError(
-            "未找到 DDA 外部适配器。请将作者仓库及 run_seed4_dda.py 放在 "
+            "未找到系统内置 DDA 实现。请检查安装内容："
             f"{DDA_REPO_DIR}，或设置 EEG_DDA_REPO 指向该目录。"
         )
     if not (SEED_IV_DIR / "eeg_feature_smooth").is_dir():
@@ -110,7 +110,7 @@ def run_dda(
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
     manager.log(job, f"$ {' '.join(command)}")
-    manager.log(job, f"外部 DDA sidecar 独立运行；训练实现未导入 {APP_NAME} 核心算法包。")
+    manager.log(job, f"{APP_NAME} 内置 DDA 引擎通过独立训练进程运行。")
     process = subprocess.Popen(
         command,
         cwd=str(DDA_REPO_DIR),
@@ -131,7 +131,7 @@ def run_dda(
     exit_code = process.wait()
     if exit_code:
         raise RuntimeError(
-            f"DDA 外部进程退出码 {exit_code}。检查任务日志和训练解释器；"
+            f"DDA 训练进程退出码 {exit_code}。检查任务日志和训练解释器；"
             "Windows 上如遇 PyTorch DLL 错误，请为 EEG_DDA_PYTHON 配置可正常导入 torch 的环境。"
         )
     metrics_path = output / "metrics.json"

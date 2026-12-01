@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
+from eeg_emostudio.paths import resolve_runtime_path
 
 from . import dataset_catalog, media, record_store, services, survey_db
 from .config import ROOT, SEED_IV_DIR
@@ -32,7 +33,7 @@ def _source_id(value, options):
 
 
 def _path(value):
-    return (ROOT / Path(value)).resolve()
+    return resolve_runtime_path(value, root=ROOT)
 
 
 def _score(value):

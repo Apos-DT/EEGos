@@ -78,7 +78,8 @@ def _output(value):
         return None
     try:
         p = Path(value)
-        p = (ROOT / p).resolve() if not p.is_absolute() else p.resolve()
+        from eeg_emostudio.paths import resolve_runtime_path
+        p = resolve_runtime_path(p)
         return p if p.is_relative_to(EXPERIMENTS_DIR.resolve()) and p != EXPERIMENTS_DIR.resolve() else None
     except (OSError, ValueError):
         return None

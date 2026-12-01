@@ -7,6 +7,9 @@ operations are limited to explicit jobs in :mod:`webapp.tasks`.
 
 from __future__ import annotations
 
+from eeg_emostudio.paths import logical_path, resolve_runtime_path
+from eeg_emostudio.paths import SEED_IV_DIR, EXTERNAL_DATA_DIR
+
 import csv
 import hashlib
 import json
@@ -113,7 +116,7 @@ def _clean(value: Any) -> Any:
 
 def _rel(path: Path) -> str:
     try:
-        return path.resolve().relative_to(ROOT).as_posix()
+        return logical_path(path)
     except ValueError:
         return path.as_posix()
 
@@ -144,7 +147,7 @@ def _count_eeg_files() -> int:
     """Count raw EEG recordings without counting feature MAT files."""
 
     count = 0
-    seed_raw = DATA_DIR / "SEED_IV" / "eeg_raw_data"
+    seed_raw = SEED_IV_DIR / "eeg_raw_data"
     if seed_raw.exists():
         count += sum(1 for path in seed_raw.rglob("*.mat") if path.is_file())
     if RAW_DIR.exists():
@@ -415,7 +418,7 @@ def list_feature_datasets() -> list[dict[str, Any]]:
     candidates.extend(OUTPUT_DIR.glob("*/features.npz"))
     seen: set[Path] = set()
     files: list[Path] = []
-    external = (DATA_DIR / "external").resolve()
+    external = EXTERNAL_DATA_DIR.resolve()
     for path in candidates:
         resolved = path.resolve()
         if resolved in seen or resolved.is_relative_to(external) or path.name == "raw.npz":
@@ -463,7 +466,7 @@ def list_raw_datasets() -> list[dict[str, Any]]:
     candidates.extend(OUTPUT_DIR.glob("*/raw.npz"))
     files: list[Path] = []
     seen: set[Path] = set()
-    external = (DATA_DIR / "external").resolve()
+    external = EXTERNAL_DATA_DIR.resolve()
     for path in candidates:
         resolved = path.resolve()
         if resolved in seen or resolved.is_relative_to(external) or path.name.startswith("features"):
@@ -478,14 +481,14 @@ def list_raw_datasets() -> list[dict[str, Any]]:
 def resolve_dataset(dataset_id: str) -> Path | None:
     for item in list_feature_datasets():
         if item["id"] == dataset_id:
-            return ROOT / item["path"]
+            return resolve_runtime_path(item["path"])
     return None
 
 
 def resolve_raw(raw_id: str) -> Path | None:
     for item in list_raw_datasets():
         if item["id"] == raw_id:
-            return ROOT / item["path"]
+            return resolve_runtime_path(item["path"])
     return None
 
 

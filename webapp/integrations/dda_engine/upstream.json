@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/JC-Journal-Club/DDA",
+  "commit": "1f1b2bdbbf9a1156272dfdf67831dc43fffb23d1",
+  "license": "GPL-2.0",
+  "modifications": [
+    "Local SEED-IV UDDA/SDDA runner with GDD/LSD, logging and reporting; upstream UDDA source preserved."
+  ],
+  "entrypoint": "run_seed4_dda.py"
+}

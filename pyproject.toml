@@ -38,6 +38,9 @@ include = ["eeg_emostudio*", "webapp*"]
 
 [tool.setuptools.package-data]
 webapp = ["templates/*.html", "static/js/*.js", "static/css/*.css", "db_schema/*.sql"]
+"webapp.integrations.dda_engine" = ["LICENSE", "requirements*.txt", "upstream.json"]
+"webapp.integrations.dda_engine.UDDA" = ["*.sh"]
+"webapp.integrations.dda_engine.UDDA.seed4" = ["*.sh"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

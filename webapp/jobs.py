@@ -258,7 +258,8 @@ def _finished_run(job: dict[str, Any]) -> tuple[str | None, str | None]:
         return None, None
     try:
         root = allowed.resolve()
-        path = (config.ROOT / output).resolve()
+        from eeg_emostudio.paths import resolve_runtime_path
+        path = resolve_runtime_path(output, root=config.ROOT)
         if path == root or not path.is_relative_to(root):
             return None, None
         meta = json.loads((path / filename).read_text(encoding="utf-8"))

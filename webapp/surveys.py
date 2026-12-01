@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from eeg_emostudio.paths import logical_path, resolve_runtime_path
+
 import re
 import json
 import secrets
@@ -337,7 +339,7 @@ def start_response(
                 "discrete_label": item.get("discrete_label", ""),
                 "quality_score": item.get("quality_score", 0),
                 "grade": item.get("grade", ""),
-                "path": str(path.relative_to(ROOT)),
+                "path": logical_path(path),
             }
         )
     session = {

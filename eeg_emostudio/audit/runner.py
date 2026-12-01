@@ -46,7 +46,8 @@ def run_workspace_audit(
     """
 
     root = Path(workspace).resolve()
-    data_dir = root / data_dirname
+    from ..paths import PROJECT_ROOT, RAW_STIMULI_DIR
+    data_dir = RAW_STIMULI_DIR if root == PROJECT_ROOT and data_dirname == "山科数据集" else root / data_dirname
     out = Path(out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
     report: dict[str, Any] = {
@@ -115,7 +116,8 @@ def run_workspace_audit(
 
     quality_tables = {}
     for kind, relative in DEFAULT_QUALITY.items():
-        path = root / relative
+        from ..paths import QUALITY_FILES
+        path = QUALITY_FILES[kind] if root == PROJECT_ROOT else root / relative
         if not path.exists():
             report["quality"][kind] = {"path": str(path), "reason": "missing"}
             continue

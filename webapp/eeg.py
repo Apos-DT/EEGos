@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from eeg_emostudio.paths import logical_path, resolve_runtime_path
+
 import json
 import re
 import uuid
@@ -23,7 +25,7 @@ def _safe_id(value: str) -> str:
 
 def _relative_path(path: Path) -> str:
     path = path.resolve()
-    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+    return logical_path(path) if path.is_relative_to(ROOT) else str(path)
 
 
 def _insert_upload(conn, data):
@@ -119,7 +121,7 @@ def resolve_upload(upload_id: str) -> dict[str, Any]:
     if row is None:
         raise FileNotFoundError("上传记录不存在")
     data = json.loads(row["payload"])
-    set_path = (ROOT / data["set_path"]).resolve()
+    set_path = resolve_runtime_path(data["set_path"])
     if not set_path.is_relative_to((UPLOAD_DIR / safe).resolve()) or not set_path.is_file():
         raise FileNotFoundError("EEGLAB .set 文件不存在")
     data["_set_path"] = set_path

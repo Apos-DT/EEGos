@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import os
+import json
 from pathlib import Path
 
 PACKAGE_ROOT = Path(__file__).resolve().parent
@@ -47,6 +48,7 @@ __all__ = [
     "PROCESSED_DIR",
     "UPLOADS_DIR",
     "SEED_IV_DIR",
+    "EXTERNAL_DATA_DIR",
     "AUDIT_DIR",
     "AUDIT_PROBE_DIR",
     "SELECTION_DIR",
@@ -60,9 +62,19 @@ __all__ = [
 ]
 
 
+# Personal paths live outside Git; standalone clones keep repository-local defaults.
+_local_file = PROJECT_ROOT.parent / "本机配置.json"
+_local = json.loads(_local_file.read_text(encoding="utf-8")) if _local_file.is_file() else {}
+
 def _resolve(env_name: str, default: Path) -> Path:
-    raw = os.environ.get(env_name, "").strip()
-    return Path(raw).expanduser().resolve() if raw else default
+    environment_value = os.environ.get(env_name, "").strip()
+    if environment_value:
+        return Path(environment_value).expanduser().resolve()
+    raw = _local.get(env_name, "")
+    if not raw:
+        return default
+    value = Path(raw).expanduser()
+    return (value if value.is_absolute() else _local_file.parent / value).resolve()
 
 
 # --- 顶层三棵树 -----------------------------------------------------------
@@ -70,9 +82,9 @@ DATA_DIR = _resolve("EEG_DATA_DIR", PROJECT_ROOT / "data")
 ARTIFACTS_DIR = _resolve("EEG_ARTIFACTS_DIR", PROJECT_ROOT / "artifacts")
 DELIVERABLES_DIR = _resolve("EEG_DELIVERABLES_DIR", PROJECT_ROOT / "deliverables")
 
-RESEARCH_DIR = PROJECT_ROOT / "research"
+RESEARCH_DIR = _resolve("EEG_RESEARCH_DIR", PROJECT_ROOT / "research")
 # 原始刺激素材，按项目约定不移动、不改名（且被 .gitignore 排除）
-RAW_STIMULI_DIR = PROJECT_ROOT / "山科数据集"
+RAW_STIMULI_DIR = _resolve("EEG_RAW_STIMULI_DIR", PROJECT_ROOT / "stimuli")
 
 # --- 素材库 ---------------------------------------------------------------
 MEDIA_DIR = DATA_DIR / "media"
@@ -95,7 +107,8 @@ EEG_UPLOAD_DIR = DATA_DIR / "eeg_uploads"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 UPLOADS_DIR = DATA_DIR / "uploads"
-SEED_IV_DIR = DATA_DIR / "SEED_IV"
+SEED_IV_DIR = _resolve("EEG_SEED_IV_DIR", DATA_DIR / "SEED_IV")
+EXTERNAL_DATA_DIR = _resolve("EEG_EXTERNAL_DATA_DIR", DATA_DIR / "external")
 
 # --- 运行产物 -------------------------------------------------------------
 AUDIT_DIR = ARTIFACTS_DIR / "audit"
@@ -112,7 +125,36 @@ QUALITY_RELATIVE = {
     "video": "research/quality/video/视频质量排序.csv",
     "audio": "research/quality/audio/音乐歌曲质量排序.csv",
 }
-QUALITY_FILES = {kind: PROJECT_ROOT / rel for kind, rel in QUALITY_RELATIVE.items()}
+QUALITY_FILES = {
+    kind: (_resolve("EEG_VIDEO_QUALITY", PROJECT_ROOT / rel) if kind == "video"
+           else _resolve("EEG_AUDIO_QUALITY", PROJECT_ROOT / rel))
+    for kind, rel in QUALITY_RELATIVE.items()
+}
+EEG_PROCESS_PYTHON = str(_resolve("EEG_PROCESS_PYTHON", PROJECT_ROOT / ".venv-eeg/Scripts/python.exe"))
+
+def logical_path(path: Path) -> str:
+    """Stable logical names preserve dataset IDs across local folder moves."""
+    path = path.resolve()
+    for prefix, directory in (("data/SEED_IV", SEED_IV_DIR), ("data/external", EXTERNAL_DATA_DIR),
+                              ("data", DATA_DIR), ("artifacts", ARTIFACTS_DIR), ("deliverables", DELIVERABLES_DIR)):
+        if path.is_relative_to(directory.resolve()):
+            return (Path(prefix) / path.relative_to(directory.resolve())).as_posix()
+    return path.relative_to(PROJECT_ROOT).as_posix() if path.is_relative_to(PROJECT_ROOT) else path.as_posix()
+
+def resolve_runtime_path(value: str | Path, *, root: Path | None = None) -> Path:
+    """Resolve stored logical paths against configured external roots."""
+    path = Path(value)
+    if path.is_absolute():
+        return path.resolve()
+    if root is not None and root.resolve() != PROJECT_ROOT:
+        return (root / path).resolve()
+    for prefix, directory in ((Path("data/SEED_IV"), SEED_IV_DIR), (Path("data/external"), EXTERNAL_DATA_DIR)):
+        if path.is_relative_to(prefix):
+            return (directory / path.relative_to(prefix)).resolve()
+    roots = {"data": DATA_DIR, "artifacts": ARTIFACTS_DIR, "deliverables": DELIVERABLES_DIR}
+    if path.parts and path.parts[0] in roots:
+        return roots[path.parts[0]].joinpath(*path.parts[1:]).resolve()
+    return (PROJECT_ROOT / path).resolve()
 
 # 初次启动时按需创建，避免各模块各自 mkdir
 _RUNTIME_DIRS = (

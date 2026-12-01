@@ -1,4 +1,4 @@
-"""Paper-oriented SEED-IV DDA runner kept outside the EEG-EmoStudio package.
+"""Bundled paper-oriented SEED-IV DDA runner, executed in a separate process.
 
 The upstream repository's SEED-IV train.py currently trains only with source
 cross-entropy: its GDD/LSD calls are commented out. This sidecar reuses the

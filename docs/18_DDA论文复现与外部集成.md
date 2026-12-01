@@ -1,4 +1,4 @@
-# DDA 论文复现与外部集成
+# DDA 论文复现与系统集成
 
 **论文**：Li et al., *Dynamic Domain Adaptation for Class-Aware Cross-Subject and Cross-Session EEG Emotion Recognition*, IEEE JBHI, 2022. DOI: `10.1109/JBHI.2022.3210158`
 **外部代码**：[JC-Journal-Club/DDA](https://github.com/JC-Journal-Club/DDA)
@@ -6,15 +6,15 @@
 
 ## 集成边界
 
-作者仓库独立放在项目同级的 `DDA-reproduction/`，不复制到 `eeg_emostudio/`，也不作为 EEG-EmoStudio 的 Python 模块导入。Web 层只通过子进程调用 sidecar CLI，将配置和日志写入现有 JobManager，并将标准化的 `metrics.json` 写入 `artifacts/experiments/`，使实验记录页可以发现结果。
+2026-12-01 起，DDA 源码、旁路运行器、报告生成器和上游许可证一并纳入 `webapp/integrations/dda_engine/`，随系统源码、wheel 和容器打包。Web 层仍通过独立子进程调用 CLI，将配置和日志写入 JobManager，并将标准化的 `metrics.json` 写入配置的实验目录，使实验记录页可以发现结果。虚拟环境、数据、安装包缓存和实验产物均保存在仓库外。
 
-调用入口：`POST /api/integrations/dda/run`，可在 `/api/swagger` 执行。任务状态与日志仍通过既有 `/api/jobs/{job_id}` 查看。`EEG_DDA_REPO` 可指定 sidecar 目录；`EEG_DDA_PYTHON` 可指定能导入 PyTorch、NumPy、SciPy 的独立解释器。缺省仓库路径为项目同级的 `DDA-reproduction`。
+调用入口：`POST /api/integrations/dda/run`，可在 `/api/swagger` 执行。任务状态与日志仍通过既有 `/api/jobs/{job_id}` 查看。默认调用内置引擎；`EEG_DDA_REPO` 可覆盖实现目录，`EEG_DDA_PYTHON` 可指定能导入 PyTorch、NumPy、SciPy 的独立解释器，未指定时使用当前解释器。SEED-IV 的实际位置通过 `EEG_SEED_IV_DIR` 配置，本机集中存放在仓库外的“外部数据集”目录。
 
 ## 当前 sidecar 实现说明
 
 上游当前提交为 `1f1b2bdbbf9a1156272dfdf67831dc43fffb23d1`。检查 `UDDA/seed4/train.py` 可见 GDD 与 CDD/LSD 的训练代码被注释，实际更新目标只有源域交叉熵；脚本还把数据目录写死，并周期性以目标标签评估、挑选峰值。因此直接调用该脚本不能视为论文 DDA 复现。
 
-为保留系统边界，`DDA-reproduction/run_seed4_dda.py` 是外置 sidecar：复用上游 `network.py` 的 MLP 编码器/分类器，在该目录单独实现论文的 GDD、LSD、动态权重与 UDDA/SDDA 训练流程。论文未在正文给出伪标签置信阈值，当前暂按上游注释示例设为 0.75；这是需记录的复现假设。sidecar 不改动上游跟踪文件。
+`webapp/integrations/dda_engine/run_seed4_dda.py` 复用上游 `network.py` 的 MLP 编码器/分类器，单独实现论文的 GDD、LSD、动态权重与 UDDA/SDDA 训练流程。论文未在正文给出伪标签置信阈值，当前暂按上游注释示例设为 0.75；这是需记录的复现假设。上游源码和 GPL v2 许可证保留，来源提交见引擎目录的 `upstream.json`。
 
 另一个需要明确记录的实现差异：sidecar 保留作者 `train.py` 的 `zip(source_loader, target_loader)` batch 配对，因此每轮迭代数由较短的 DataLoader 决定；这和论文算法框中“直到所有 source 样本都抽取过”的文字可能不同。结果文件会记录此口径，不能隐去这一点。
 

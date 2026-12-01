@@ -6,6 +6,8 @@ responses. Fixed-scale answers remain available through their legacy routes.
 
 from __future__ import annotations
 
+from eeg_emostudio.paths import logical_path, resolve_runtime_path
+
 import csv
 import io
 import re
@@ -74,7 +76,7 @@ def _load_materials() -> list[dict[str, Any]]:
                 "quality_score": float(row.get("quality_score", 0) or 0),
                 "grade": str(row.get("grade", "")),
                 "selection_rank": int(row.get("selection_rank", 9999) or 9999),
-                "path": str(path.relative_to(ROOT)),
+                "path": logical_path(path),
             }
         )
     return materials
@@ -160,7 +162,7 @@ def create_session(
         "protocol": {
             "modality": "video",
             "questionnaire": "SAM valence/arousal + discrete emotion + intensity/familiarity",
-            "video_dir": str(VIDEO_DIR.relative_to(ROOT)),
+            "video_dir": logical_path(VIDEO_DIR),
         },
     }
     with transaction(write=True) as conn:
@@ -245,7 +247,7 @@ def video_for_session(session_id: str) -> Path:
     path = media_path(modality, str(item["stimulus_id"]))
     if path is None:
         relative = item.get("path")
-        path = (ROOT / relative).resolve() if relative else None
+        path = resolve_runtime_path(relative) if relative else None
     if path is None or not path.exists():
         raise FileNotFoundError("素材文件不在管理目录")
     return path

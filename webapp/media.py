@@ -8,6 +8,8 @@ library once.
 
 from __future__ import annotations
 
+from eeg_emostudio.paths import logical_path, resolve_runtime_path
+
 import json
 import shutil
 import sqlite3
@@ -36,7 +38,7 @@ from .record_store import StoreError
 
 
 def _path_label(path: Path) -> str:
-    return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.as_posix()
+    return logical_path(path)
 
 
 def _input_signature() -> str:

@@ -31,7 +31,7 @@ COPY run_web.py ./
 COPY eeg_emostudio ./eeg_emostudio
 COPY webapp ./webapp
 # 素材库与工作台统计需要质量排序表，体量很小（KB 级）
-COPY research/quality ./research/quality
+# Local stimulus quality tables are optional external inputs, supplied with mounts/configuration.
 
 RUN mkdir -p /data /artifacts /deliverables
 VOLUME ["/data", "/artifacts", "/deliverables"]

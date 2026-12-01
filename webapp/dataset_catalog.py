@@ -1,6 +1,6 @@
 """Source datasets for the catalog, independent of the EEG training inputs."""
 
-from .config import DATA_DIR, SEED_IV_DIR
+from .config import DATA_DIR, SEED_IV_DIR, EXTERNAL_DATA_DIR
 from .db import transaction
 
 
@@ -72,7 +72,7 @@ def _local_status(source_id):
         present = any(path.is_file() for path in directory.glob("*/*.mat"))
         return ("available" if present else "missing"), "data/SEED_IV"
 
-    directory = DATA_DIR / "external" / source_id / "raw"
+    directory = EXTERNAL_DATA_DIR / source_id / "raw"
     relative_path = f"data/external/{source_id}/raw"
     if source_id == "meld":
         if (directory / "MELD.Raw.tar.gz").is_file():

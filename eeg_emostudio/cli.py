@@ -24,10 +24,7 @@ from .pipeline import build_features_from_raw
 from .reporting.figures import plot_confusion_matrix, plot_subject_accuracy
 from .reporting.html import render_loso_report
 
-QUALITY_FILES = {
-    "video": "research/quality/video/视频质量排序.csv",
-    "audio": "research/quality/audio/音乐歌曲质量排序.csv",
-}
+from .paths import QUALITY_FILES
 
 
 def _cmd_audit(args: argparse.Namespace) -> int:

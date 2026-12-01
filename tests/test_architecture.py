@@ -47,8 +47,41 @@ class PathConfigTest(unittest.TestCase):
         from eeg_emostudio import paths
 
         for kind, path in paths.QUALITY_FILES.items():
-            self.assertTrue(path.exists(), f"{kind}: {path}")
+            self.assertTrue(path.is_absolute(), f"{kind}: {path}")
             self.assertIn("research/quality", paths.QUALITY_RELATIVE[kind])
+
+    def test_external_data_round_trip_keeps_logical_id_path(self):
+        from eeg_emostudio import paths
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            external = Path(directory) / "系统数据"
+            with patch.object(paths, "DATA_DIR", external):
+                target = external / "processed" / "example.npz"
+                self.assertEqual(paths.logical_path(target), "data/processed/example.npz")
+                self.assertEqual(paths.resolve_runtime_path("data/processed/example.npz"), target.resolve())
+
+    def test_absolute_and_custom_workspace_paths_stay_independent(self):
+        from eeg_emostudio import paths
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "data" / "fixture.npz"
+            self.assertEqual(paths.resolve_runtime_path(target), target.resolve())
+            self.assertEqual(paths.resolve_runtime_path("data/fixture.npz", root=root), target.resolve())
+
+    def test_external_dataset_paths_override_general_data_root(self):
+        from eeg_emostudio import paths
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(paths, "EXTERNAL_DATA_DIR", root / "datasets"), patch.object(paths, "SEED_IV_DIR", root / "datasets/SEED-IV"):
+                external = root / "datasets/iemocap/raw/example.wav"
+                seed = root / "datasets/SEED-IV/eeg_raw_data/1/example.mat"
+                for logical, actual in (("data/external/iemocap/raw/example.wav", external), ("data/SEED_IV/eeg_raw_data/1/example.mat", seed)):
+                    self.assertEqual(paths.resolve_runtime_path(logical), actual.resolve())
+                    self.assertEqual(paths.logical_path(actual), logical)
 
 
 class CacheTest(unittest.TestCase):

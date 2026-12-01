@@ -1,42 +1,32 @@
-# ===== Python =====
+# Local data and personal material must stay outside the source repository.
+/data/
+/artifacts/
+/deliverables/
+/research/
+/stimuli/
+/ppt_assets/
+/山科数据集/
+/文献/
+/.codex/
+/.workbuddy/
+/.env
+/.env.*
+*.local.json
 __pycache__/
 *.py[cod]
-.venv/
-.venv-eeg/
+.venv*/
 .pytest_cache/
 *.egg-info/
 build/
 dist/
-
-# ===== 原始数据与大型数据集（体积/许可/版权原因，不入库）=====
-山科数据集/
-data/SEED_IV/
-/data/external/
-data/media/
-data/raw/
-data/interim/
-data/experiment/
-data/surveys/
-data/survey_responses/
-data/survey_imports/
-data/uploads/
-data/eeg_uploads/
-文献/
-
-# ===== 运行时产物（可由脚本重新生成）=====
-artifacts/
-ppt_assets/
-deliverables/
-.workbuddy/
-
-# ===== 中间产物 =====
+*.npz
+*.npy
 *.pkl
 *.joblib
-
-# ===== 大二进制文件 =====
-*.npz
 *.pt
 *.pth
+*.sqlite3*
+*.db
 *.mp4
 *.mp3
 *.wav
@@ -52,36 +42,17 @@ deliverables/
 *.set
 *.fdt
 *.pptx
-
-# ===== 历史探索脚本的中间产物（research/legacy/）=====
-research/legacy/pptx_imgs/
-research/legacy/*.log
-research/legacy/_tmp_*
-
-# ===== Office / 浏览器临时文件 =====
+*.docx
+*.xlsx
+*.pdf
+*.zip
+*.tar.gz
+*.part
+*.crdownload
 ~$*
-.edge-profile/
-.chrome-profile/
-.chrome-cdp/
-.chrome-qa-*/
-.edge-qa/
-.edge-qa-*/
-.dsh-office-*/
-
-# ===== IDE / 系统文件 =====
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# pip temporary download/metadata directories
-/pip-metadata-*/
-/pip-unpack-*/
-
-/pip-build-tracker-*/
-/pip-ephem-wheel-cache-*/
-/pip-install-*/
-
-# Local research handoff and personal project memory
-/.codex/project-memory/
-/data/record_management/
-/data/emostudio.sqlite3*
+.edge-*/
+.chrome-*/
+pip-*/

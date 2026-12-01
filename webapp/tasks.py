@@ -162,7 +162,8 @@ def eeglab_task(
     window: float = 1.0,
     ica: bool = False,
 ) -> dict[str, Any]:
-    eeg_python = os.environ.get("EEG_PROCESS_PYTHON", str(ROOT / ".venv-eeg" / "Scripts" / "python.exe"))
+    from eeg_emostudio.paths import EEG_PROCESS_PYTHON
+    eeg_python = EEG_PROCESS_PYTHON
     args = [
         eeg_python if Path(eeg_python).is_file() else PYTHON, "-m", "eeg_emostudio", "eeglab",
         "--input", str(set_path),
