@@ -31,7 +31,7 @@
 
 网页入口：打开“模型训练”（`/training`），在“1 · 选择方法”中直接选择 DDA，与 MLP、DGCNN、DualView 并列。DDA 选项内部再选择 UDDA/SDDA 变体，数据固定为当前适配器支持的本机 SEED-IV；其后配置协议、目标域、训练参数。默认运行 1 折，完整训练需明确选择“运行全部所选折”。高级参数提供 batch size、学习率、β、伪标签阈值和评估间隔。常规模型只展示适用参数，原型参数仅在 DualView 下可见。启动前显示本次实验摘要。
 
-点击“启动实验”后，下方控制台显示后台任务日志，完成后显示最终指标、目标测试峰值及报告链接。DDA 直接读取本机 SEED-IV，因此没有 NPZ 数据集时也可运行。完整实现仍位于外部 sidecar，系统核心只调用 CLI。
+点击“启动实验”后，下方控制台显示后台任务日志，完成后显示最终指标、目标测试峰值及报告链接。DDA 直接读取本机 SEED-IV，因此没有 NPZ 数据集时也可运行。完整实现位于系统内置引擎目录，Web 层通过独立子进程调用 CLI。
 
 ### 报告与溯源记录（2026-11-20 更新）
 
@@ -64,15 +64,12 @@
 
 要运行完整跨被试 UDDA，省略 `target_subject` 与 `target_session`，并将 `max_folds` 设为 `0`。跨 session 可设 `setting` 为 `cross-session`；该划分按论文把每个完整 session 聚合为一个域。单折流程检查可指定 `target_subject: "S01"`、`target_session: "1"`、`max_folds: 1`。
 
-## 当前环境状态与注意事项
+## 运行环境与使用要求
 
-- 用户提供的 `C:\Users\USER\.conda\envs\pytorch_env\python.exe` 路径在本机不存在。已在外部 sidecar 环境 `DDA-reproduction/.venv` 安装 PyTorch `2.9.1+cu126`，验证 `torch.cuda.is_available() == True`，设备为 NVIDIA GeForce RTX 4060 Laptop GPU（8 GB）。
-- 已完成一个 600 epoch 的跨被试 UDDA 单折流程验证（S01/session 1）：最终准确率 50.18%，每 10 epoch 目标测试峰值 61.46%，结果归档于 `artifacts/experiments/20261119_dda_udda_cross_subject_smoke/`。这只是单折运行检查，不是论文整体结果。
-- 完整跨被试 UDDA（45 折 × 600 epoch）已在 RTX 4060 上启动，输出目录为 `artifacts/experiments/20261119_dda_udda_cross_subject_full/`。该任务尚未完成，现有文件夹不能作为完整结果引用。
-- 上游仓库许可证为 GPL-2.0，外部 checkout 保留其许可证；不要把上游代码拷入本项目或与系统核心打包分发。
-- 原始数据、刺激/被试信息遵守 SEED-IV 使用许可。本接口只发现本机数据，不上传数据。
-- 论文报告 SEED-IV 的 SDDA 平均峰值准确率：跨被试 81.58%，跨 session 80.82%。这些是对照值，不代表本机复现结果。
-
+- 为 `EEG_DDA_PYTHON` 配置能正常导入 PyTorch、NumPy 和 SciPy 的解释器；GPU 训练前在该环境验证 CUDA 可用。
+- 训练前先完成单折流程检查，再运行完整评估协议。运行状态、环境与指标以本次任务产物为准，不从历史检查结果推断。
+- 上游代码来源及 GPL-2.0 许可证随内置引擎保留，见 `webapp/integrations/dda_engine/upstream.json` 与 `LICENSE`。
+- 原始数据、刺激和被试信息遵守 SEED-IV 使用许可；数据、解释器和实验产物位于仓库外。
 
 ## 本机后台训练监控
 
@@ -84,4 +81,4 @@
 
 ## 源码归档与迁移
 
-独立 runner、报告生成器、依赖与 GPL-2.0 许可证归档于 `research/reproductions/dda_sidecar/`。按该目录 README 恢复项目同级的外部 checkout；运行时仍通过 CLI 接口调用，不导入系统核心。不要提交虚拟环境、wheel 或原始数据。
+独立 runner、报告生成器、上游实现、依赖说明和 GPL-2.0 许可证位于 `webapp/integrations/dda_engine/`，随系统源码分发。迁移部署时配置数据位置和训练解释器；无需恢复旧的外部 checkout。不要提交虚拟环境、wheel、原始数据或实验运行记录。
