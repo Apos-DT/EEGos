@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from eeg_emostudio.paths import resolve_runtime_path
 
@@ -503,6 +504,32 @@ def _representative_runs(runs):
     return result
 
 
+def _archive_activity(runs, today=None):
+    """Count indexed real experiment records by local calendar day."""
+    local_zone = timezone(timedelta(hours=8))
+    today = today or datetime.now(local_zone).date()
+    days = [today - timedelta(days=offset) for offset in reversed(range(14))]
+    counts = Counter()
+    for run in runs:
+        if run.get("is_demo"):
+            continue
+        try:
+            recorded = datetime.fromisoformat(str(run.get("created_at") or "").replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if recorded.tzinfo is not None:
+            recorded = recorded.astimezone(local_zone)
+        if days[0] <= recorded.date() <= today:
+            counts[recorded.date()] += 1
+    peak = max(counts.values(), default=1)
+    return {
+        "total": sum(counts.values()), "active_days": len(counts),
+        "days": [{"date": day.isoformat(), "label": day.strftime("%m.%d"),
+                  "count": counts[day], "height": counts[day] / peak * 100}
+                 for day in days],
+    }
+
+
 def get_dashboard_overview() -> dict:
     """Return a global overview with separate corpus and EEG preparation counts."""
     catalog = dataset_catalog.list_source_datasets()
@@ -514,6 +541,12 @@ def get_dashboard_overview() -> dict:
     shown_runs = _representative_runs(runs)
     survey_count, valid_responses, recent_surveys = _recent_questionnaires()
     library = media.library_payload()
+    quadrant_counts = Counter(item.get("category") for item in library["items"])
+    quadrants = [
+        {"name": name, "count": quadrant_counts[name], "description": description}
+        for name, description in (("HVHA", "高效价 · 高唤醒"), ("HVLA", "高效价 · 低唤醒"),
+                                  ("LVHA", "低效价 · 高唤醒"), ("LVLA", "低效价 · 低唤醒"))
+    ]
     statuses = {
         "available": "已就位", "annotations": "标注就位", "access_required": "待授权",
         "unverified": "待校验", "partial": "下载未完成", "missing": "未就位",
@@ -531,6 +564,9 @@ def get_dashboard_overview() -> dict:
     return {
         "surveys": survey_count, "valid_responses": valid_responses,
         "media_total": len(library["items"]), "media_formal": library["selected_count"],
+        "media_distribution": quadrants,
+        "media_unclassified": len(library["items"]) - sum(row["count"] for row in quadrants),
+        "archive_activity": _archive_activity(real_runs),
         "media_quadrants": [category for category in ("HVHA", "HVLA", "LVHA", "LVLA")
                             if any(item.get("category") == category for item in library["items"])],
         "dataset_count": len(datasets), "eeg_dataset_count": sum(row["has_eeg"] for row in datasets),

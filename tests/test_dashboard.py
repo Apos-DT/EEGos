@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
@@ -11,6 +12,35 @@ from webapp.questionnaire import schema_fingerprint, schema_for_survey
 
 
 class DashboardTests(unittest.TestCase):
+    def test_archive_activity_uses_local_dates_and_excludes_demo_and_invalid_rows(self):
+        activity = dashboard._archive_activity([
+            {"created_at": "2026-12-01T17:00:00Z"},
+            {"created_at": "2026-11-19T13:00:00"},
+            {"created_at": "2026-12-03T01:00:00"},
+            {"created_at": "2026-11-18T23:00:00"},
+            {"created_at": "2026-12-02T01:00:00", "is_demo": True},
+            {"created_at": "invalid"},
+        ], today=date(2026, 12, 2))
+        self.assertEqual(activity["total"], 2)
+        self.assertEqual(activity["active_days"], 2)
+        self.assertEqual(len(activity["days"]), 14)
+        self.assertEqual(activity["days"][-1]["count"], 1)
+        self.assertEqual(activity["days"][0]["count"], 1)
+        empty = dashboard._archive_activity([], today=date(2026, 12, 2))
+        self.assertEqual(empty["total"], 0)
+        self.assertTrue(all(day["height"] == 0 for day in empty["days"]))
+
+    def test_overview_quadrants_keep_unclassified_assets_separate(self):
+        items = [{"category": category} for category in ("HVHA", "HVHA", "LVLA", "", None)]
+        with (patch.object(dashboard.dataset_catalog, "list_source_datasets", return_value=[]),
+              patch.object(dashboard, "_runs", return_value=[]),
+              patch.object(dashboard, "_recent_questionnaires", return_value=(0, 0, [])),
+              patch.object(dashboard.media, "library_payload", return_value={"items": items, "selected_count": 2})):
+            overview = dashboard.get_dashboard_overview()
+        self.assertEqual([row["count"] for row in overview["media_distribution"]], [2, 0, 0, 1])
+        self.assertEqual(overview["media_unclassified"], 2)
+        self.assertEqual(overview["media_total"], 5)
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

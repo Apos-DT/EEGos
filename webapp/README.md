@@ -116,3 +116,30 @@ data/experiment/sessions/                    旧会话及固定量表答卷
 **新增 API**：`/api/questionnaire/templates`、`/api/surveys/{id}/schema|metadata|quality|responses|responses/{response_id}|responses.csv|responses.clean.csv`、`/api/surveys/import/preview|commit`、`/api/surveys/imports`、`/api/surveys/imports/{batch}/source.csv`、`/api/public/surveys/{token}/sessions/{id}/answers|result`。
 
 旧版固定量表问卷（无 `schema` 字段）仍走原有 `submit_response` 通道，公开页会自动回退到固定表单，历史会话数据可通过 `/api/experiment/responses.csv` 导出。
+
+
+## 全站字体规范
+
+字体、字号与文字色阶统一维护在 `static/css/typography.css`，由主模板、账号页、公开问卷三个 HTML 入口统一加载。组件样式通过变量选择排版角色，不再直接设置像素字号：
+
+- `--text-body`：15px 正文；`--text-reading`：16px 发言与长段阅读。
+- `--text-ui`：14px 表格、控件；`--text-small`：13px 辅助说明；`--text-caption` / `--text-micro`：12px 元信息。
+- `--text-section` / `--text-subheading`：18/20px 章节标题；`--text-page`：28px 页面标题；指标数字另用 `--text-metric` 等展示字号。
+- `--text-primary`、`--text-secondary`、`--text-tertiary` 区分正文、字段标签与辅助信息；深色导航使用 `--text-on-dark` 系列，反馈状态保留各自语义颜色。
+
+不加载远程字体，依靠本机中英文字体回退。移动端输入控件使用 16px，避免小字输入时自动缩放；紧凑工具栏单独处理行高和内边距。调整字体后检查页面滚动、表格、弹窗、导航及公开问卷，并更新静态资源版本。
+
+
+## 首页工作流
+
+首页参考 Hatipoglu Yilmaz 等（2026）《EEG-based fusion approaches in multimodal emotion recognition: An in-depth review》Fig.1 的六阶段流程组织入口：数据获取、预处理、特征提取、特征选择、分类建模、评估分析。
+
+- 以现有数据集导入对应记录环节；素材与问卷单列为实验准备，不表示已完成同步生理采集。
+- 独立特征选择模块尚未接入，显示为可选、不可点击的阶段；现有训练可跳过该环节。
+- 节点数字来自 `get_dashboard_overview()`；原始文件和特征集数量限于 SEED-IV。非演示报告数由总报告数减去演示报告数，不用资源数量计算研究完成百分比。
+- 近期实验沿用后端的最近跨被试运行记录，保留部分折、目标测试选模等备注，不按指标排序。
+- 当前任务只读查询 `/api/dashboard/queue`，每 15 秒更新，页面不可见时停止定时查询；进程探测失败时显示无法确认，不将未知状态表示为空闲。
+
+首页模板、布局和只读任务摘要脚本分别为 `templates/dashboard.html`、`static/css/dashboard.css`、`static/js/dashboard.js`，继续沿用统一字体变量。
+
+首页采用固定视口布局，工作流节点保持紧凑高度，统计口径放入流程说明。实验使用共享刻度的双点图，实验与数据列表按可用空间展示最近记录，完整列表通过对应模块查看。归档柱图按北京时间统计近14天的非演示指标记录；素材区展示正式选材比例、素材预分类及近期问卷。700px 以下通过可键盘操作的标签切换实验、数据、准备与任务面板。

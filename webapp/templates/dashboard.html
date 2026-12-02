@@ -1,119 +1,129 @@
-{% extends "base.html" %}
-{% from "macros.html" import icon %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static', path='css/dashboard.css') }}?v=overview-5">{% endblock %}
-{% block topbar_tools %}{% endblock %}
-{% block topbar_identity %}{% endblock %}
-
-{% block actions %}{% endblock %}
-{% macro metric(value) %}{{ value|pct if value is number else '—' }}{% endmacro %}
-
+{% extends 'base.html' %}
+{% from 'macros.html' import icon %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', path='css/dashboard.css') }}?v=workspace-4">{% endblock %}
+{% block page_header %}{% endblock %}
+{% block topbar_tools %}<button type="button" class="btn btn-soft btn-sm" id="workbenchRefresh">刷新</button>{% endblock %}
+{% block footer %}{% endblock %}
+{% macro score(value) %}{{ value|pct if value is number else '—' }}{% endmacro %}
+{% set real_reports = [dashboard.report_count - dashboard.report_demo_count, 0]|max %}
+{% set stages = [
+  {'name':'数据获取','icon':'database','hint':'公开数据 · 本地导入','url':'/datasets','value':dashboard.dataset_count,'unit':'数据集','action':'浏览数据'},
+  {'name':'预处理','icon':'waves','hint':'滤波 · 伪迹处理 · 分段','url':'/eeg','value':dashboard.raw_files,'unit':'原始文件','action':'处理 EEG'},
+  {'name':'特征提取','icon':'layers','hint':'DE 特征 · 窗口聚合','url':'/datasets?tab=eeg','value':dashboard.feature_sets,'unit':'特征集','action':'制备特征'},
+  {'name':'特征选择','icon':'filter','hint':'筛选 · 降维（可选）','url':'','value':none,'unit':'独立模块待接入','action':'可跳过此环节'},
+  {'name':'分类建模','icon':'cpu','hint':'基线模型 · 域适应','url':'/training','value':dashboard.run_count,'unit':'指标记录','action':'配置训练'},
+  {'name':'评估分析','icon':'chart','hint':'跨被试 · 指标与报告','url':'/experiments','value':real_reports,'unit':'报告','action':'查看实验'}
+] %}
 {% block content %}
-<section class="overview-metrics" aria-label="科研资源概览">
-  <article class="overview-stat">
-    <div class="overview-stat-heading"><h2>实验采集</h2><a href="/surveys/new" class="overview-link">新建问卷 {{ icon("arrow", 13) }}</a></div>
-    <div class="overview-stat-value"><strong>{{ dashboard.surveys }}</strong><span>份问卷</span></div>
-    <p class="overview-stat-detail">{{ dashboard.valid_responses }} 份有效答卷</p>
-    <p class="overview-stat-note">视听诱发与主观量表收集</p>
-  </article>
-  <article class="overview-stat">
-    <h2>诱发素材库</h2>
-    <div class="overview-stat-value"><strong>{{ dashboard.media_total }}</strong><span>个素材</span></div>
-    <p class="overview-stat-detail">{{ dashboard.media_formal }} 个正式选材</p>
-    <p class="overview-stat-note">{% if dashboard.media_quadrants|length == 4 %}覆盖 HVHA / HVLA / LVHA / LVLA{% elif dashboard.media_quadrants %}已覆盖 {{ dashboard.media_quadrants|join(' / ') }}{% else %}视频与音频实验素材{% endif %}</p>
-  </article>
-  <article class="overview-stat">
-    <h2>数据集与 EEG 制备</h2>
-    <div class="overview-stat-value"><strong>{{ dashboard.dataset_count }}</strong><span>个数据集</span></div>
-    <p class="overview-stat-detail">{{ dashboard.eeg_dataset_count }} 含 EEG · {{ dashboard.other_dataset_count }} 音视频 / 文本</p>
-    <p class="overview-stat-note">SEED-IV · {{ dashboard.raw_files }} 份原始文件 · {{ dashboard.feature_sets }} 套特征集</p>
-  </article>
-  <article class="overview-stat">
-    <h2>模型训练记录</h2>
-    <div class="overview-stat-value"><strong>{{ dashboard.run_count }}</strong><span>次有效运行</span></div>
-    <p class="overview-stat-detail" title="{{ dashboard.best_accuracy_caveats|join('、') }}">最高 Acc <span class="overview-accuracy">{{ metric(dashboard.best_accuracy) }}</span>{% if dashboard.best_accuracy_caveats %}<span class="overview-record-note"> · 含部分折记录</span>{% endif %}</p>
-    <p class="overview-stat-note" title="含 {{ dashboard.report_demo_count }} 份合成演示报告">{{ dashboard.report_count }} 份评估报告 · 支持 LOSO 协议</p>
-  </article>
-</section>
-<div class="overview-main">
-  <div class="overview-left">
-  <section class="overview-panel overview-evaluation" aria-labelledby="evaluationTitle">
-    <header class="overview-panel-head">
-      <h2 id="evaluationTitle">跨被试模型评估概览</h2>
-      <a href="/experiments" class="overview-link">全部实验 {{ icon('arrow', 14) }}</a>
+<div class="workbench" data-view="experiments">
+  <section class="wb-flow" aria-labelledby="workflowTitle">
+    <header class="wb-heading">
+      <div class="wb-heading-name">{{ icon('activity', 19) }}<h1 id="workflowTitle">EEG 研究工作流</h1></div>
+      <details class="wb-explainer"><summary aria-label="查看流程说明">{{ icon('info', 16) }} 流程说明</summary><div>
+        <strong>从数据到情绪识别</strong>
+        <p>预处理原始文件与特征集数量仅统计 SEED-IV；训练记录与报告排除合成演示。数据集数量是已登记的来源数，不代表全部已下载。</p>
+        <p>参考 Hatipoglu Yilmaz 等（2026）融合综述 Fig.1 的六阶段 EEG 流程。系统以数据导入对应记录环节；问卷和素材用于实验准备，不代表已完成 EEG 同步采集。</p>
+        <p>特征选择是可选环节，独立模块尚未接入。各节点数量表示当前文件或记录，不表示研究完成进度。多模态数据浏览与 EEG 训练能力分别管理。</p>
+      </div></details>
+      <a class="btn btn-primary btn-sm wb-start" href="{{ '/training' if dashboard.feature_sets else '/eeg' if dashboard.raw_files else '/datasets' }}">{{ '配置训练' if dashboard.feature_sets else '处理 EEG' if dashboard.raw_files else '查看数据集' }} {{ icon('arrow', 13) }}</a>
     </header>
-    <div class="overview-legend" aria-label="指标图例">
-      <span><i class="overview-dot accuracy"></i>Accuracy</span>
-      <span><i class="overview-dot f1"></i>Macro-F1</span>
-    </div>
-    <div class="overview-chart" role="region" aria-label="最近代表性 LOSO 实验结果" tabindex="0">
+    <ol class="wb-stages" aria-label="EEG 六阶段工作流程">
+      {% for step in stages %}
+      <li class="wb-stage {{ 'wb-stage-optional' if not step.url }}">
+        {% if step.url %}<a class="wb-stage-content" href="{{ step.url }}" title="{{ step.hint }}{% if loop.index in (2,3) %} · SEED-IV{% endif %}{% if loop.index in (5,6) %} · 不含合成演示{% endif %}" aria-label="{{ loop.index }} · {{ step.name }} · {{ step.action }}">{% else %}<div class="wb-stage-content" aria-label="特征选择，可选，独立模块尚未接入">{% endif %}
+          <span class="wb-stage-number">{{ '%02d'|format(loop.index) }}</span>
+          <span class="wb-stage-icon">{{ icon(step.icon, 23) }}</span>
+          <h2>{{ step.name }}</h2>
+          <div class="wb-stage-count">{% if step.value is not none %}<strong>{{ step.value|num }}</strong><span>{{ step.unit }}</span>{% else %}<span class="wb-stage-pending">可选 · 待接入</span>{% endif %}</div>
+          {% if step.url %}<span class="wb-stage-arrow">{{ icon('arrow', 12) }}</span>{% endif %}
+        {% if step.url %}</a>{% else %}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  <div class="wb-view-tabs" role="tablist" aria-label="工作区内容">
+    <button type="button" role="tab" id="wbTabExperiments" data-wb-view="experiments" aria-controls="wbExperimentPanel" aria-selected="true">近期实验</button>
+    <button type="button" role="tab" id="wbTabData" data-wb-view="data" aria-controls="wbDataPanel" aria-selected="false" tabindex="-1">数据资源</button>
+    <button type="button" role="tab" id="wbTabCollection" data-wb-view="collection" aria-controls="wbCollectionPanel" aria-selected="false" tabindex="-1">实验准备</button>
+    <button type="button" role="tab" id="wbTabTasks" data-wb-view="tasks" aria-controls="wbTaskPanel" aria-selected="false" tabindex="-1">当前任务</button>
+  </div>
+  <div class="wb-lower">
+    <section class="wb-card wb-experiments" id="wbExperimentPanel" aria-labelledby="recentRunsTitle">
+      <header class="wb-heading"><div class="wb-heading-name">{{ icon('chart', 18) }}<h2 id="recentRunsTitle">近期实验</h2><span class="wb-heading-tag">跨被试</span></div><a class="wb-link" href="/experiments">全部实验 {{ icon('arrow', 13) }}</a></header>
       {% if dashboard.runs %}
-      <div class="overview-chart-axis" aria-hidden="true"><div></div><div class="overview-axis-ticks"><span>0%</span><span>50%</span><span>100%</span></div><div></div></div>
-      <div class="overview-chart-rows">
+      <div class="wb-metric-key"><span><i class="wb-dot wb-acc"></i>Accuracy</span><span><i class="wb-dot wb-f1"></i>Macro-F1</span><span class="wb-key-note" title="各运行的数据与评估条件可能不同，按近期记录展示。">按时间记录</span></div>
+      <div class="wb-comparison-head" aria-hidden="true"><span>模型 / 数据与协议</span><div class="wb-axis"><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div><span>Acc</span><span>F1</span></div>
+      <div class="wb-run-list" role="region" aria-label="近期实验记录">
         {% for run in dashboard.runs %}
-        <div class="overview-chart-row" title="{{ run.details }}">
-          <div class="overview-model">
-            {% if run.report_url %}<a href="{{ run.report_url }}" target="_blank" rel="noopener noreferrer">{{ run.model_label }}</a>{% else %}<strong>{{ run.model_label }}</strong>{% endif %}
-            <p>{{ run.subtitle }}</p>
+        <article class="wb-run" title="{{ run.details }}">
+          <div class="wb-run-info"><div class="wb-run-title">{% if run.report_url %}<a href="{{ run.report_url }}" target="_blank" rel="noopener noreferrer">{{ run.model_label }} {{ icon('external', 12) }}</a>{% else %}<strong>{{ run.model_label }}</strong>{% endif %}<time datetime="{{ run.created_at }}">{{ run.created_at[5:10] }}</time></div><p title="{{ run.subtitle }}">{{ run.subtitle }}</p>
+            {% if run.caveats %}<div class="wb-run-caveats">{{ run.caveats|join(' · ') }}</div>{% endif %}
           </div>
-          <div class="overview-plot" aria-hidden="true">
-            {% if run.accuracy is number and run.macro_f1 is number %}<span class="overview-connector" style="--start:{{ ([run.accuracy, run.macro_f1]|min)|pct(4) }};--width:{{ ((run.accuracy - run.macro_f1)|abs)|pct(4) }}"></span>{% endif %}
-            {% if run.accuracy is number %}<i class="overview-point accuracy" style="--position:{{ run.accuracy|pct(4) }}"></i>{% endif %}
-            {% if run.macro_f1 is number %}<i class="overview-point f1" style="--position:{{ run.macro_f1|pct(4) }}"></i>{% endif %}
+          <div class="wb-dumbbell" aria-hidden="true">
+            {% if run.accuracy is number and run.macro_f1 is number %}<span class="wb-dumbbell-line" style="left:{{ [run.accuracy, run.macro_f1]|min|pct(4) }};width:{{ (run.accuracy-run.macro_f1)|abs|pct(4) }}"></span>{% endif %}
+            {% if run.accuracy is number %}<i class="wb-point wb-point-acc" style="left:{{ run.accuracy|pct(4) }}"></i>{% endif %}
+            {% if run.macro_f1 is number %}<i class="wb-point wb-point-f1" style="left:{{ run.macro_f1|pct(4) }}"></i>{% endif %}
           </div>
-          <div class="overview-scores">
-            <span class="overview-accuracy" aria-label="Accuracy {{ metric(run.accuracy) }}">{{ metric(run.accuracy) }}</span>
-            <span class="overview-f1" aria-label="Macro-F1 {{ metric(run.macro_f1) }}">{{ metric(run.macro_f1) }}</span>
-          </div>
+          <strong class="wb-value wb-value-acc" aria-label="Accuracy {{ score(run.accuracy) }}">{{ score(run.accuracy) }}</strong>
+          <strong class="wb-value wb-value-f1" aria-label="Macro-F1 {{ score(run.macro_f1) }}">{{ score(run.macro_f1) }}</strong>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}<div class="wb-empty">{{ icon('chart', 30) }}<strong>还没有跨被试实验记录</strong><span>完成训练后可查看运行指标。</span><a class="wb-link" href="/training">前往模型训练 {{ icon('arrow', 14) }}</a></div>{% endif %}
+    </section>
+    <section class="wb-card wb-data" id="wbDataPanel" aria-labelledby="wbDataTitle">
+      <header class="wb-heading"><div class="wb-heading-name">{{ icon('database', 18) }}<h2 id="wbDataTitle">数据资源</h2></div><a class="wb-link" href="/datasets">全部数据 {{ icon('arrow', 13) }}</a></header>
+      <div class="wb-data-summary"><span><i class="wb-dot wb-acc"></i><strong>{{ dashboard.eeg_dataset_count }}</strong> 含 EEG</span><span><i class="wb-dot wb-neutral"></i><strong>{{ dashboard.other_dataset_count }}</strong> 其他多模态来源</span></div>
+      <div class="wb-dataset-list" role="region" aria-label="数据资源列表">
+        {% for dataset in dashboard.datasets[:5] %}
+        <a class="wb-dataset" href="/datasets/source/{{ dataset.id }}" title="{{ dataset.status_detail }}">
+          <span class="wb-dataset-icon {{ 'wb-eeg' if dataset.has_eeg }}">{{ icon('waves' if dataset.has_eeg else 'video' if '视频' in dataset.modalities else 'file', 18) }}</span>
+          <span class="wb-dataset-name"><strong>{{ dataset.name }}</strong><small>{{ dataset.modalities|join(' / ') }}</small></span>
+          <span class="wb-dataset-state {{ 'wb-state-ready' if dataset.status == '已就位' else 'wb-state-pending' }}"><i></i>{{ dataset.status }}</span>{{ icon('chevron', 13) }}
+        </a>
+        {% else %}<p class="wb-status-message">暂无已登记数据集</p>{% endfor %}
+      </div>
+    </section>
+    <section class="wb-card wb-activity" aria-labelledby="wbActivityTitle">
+      <header class="wb-heading"><div class="wb-heading-name">{{ icon('activity', 18) }}<h2 id="wbActivityTitle">实验归档</h2></div><span class="wb-period">近 14 天</span></header>
+      <div class="wb-activity-summary"><strong>{{ dashboard.archive_activity.total }}</strong><span>条新增记录</span><span class="wb-activity-days">{{ dashboard.archive_activity.active_days }} 个活跃日</span></div>
+      <div class="wb-activity-chart" role="group" aria-label="近14天新增{{ dashboard.archive_activity.total }}条实验指标记录，各日期数量可通过键盘聚焦查看">
+        {% for day in dashboard.archive_activity.days %}
+        <div class="wb-activity-column" tabindex="0" aria-label="{{ day.date }}，{{ day.count }}条记录" data-label="{{ day.label }} · {{ day.count }} 条">
+          <div class="wb-activity-track"><span style="height:{{ day.height }}%" class="{{ 'wb-activity-today' if loop.last }}">{% if day.count %}<b>{{ day.count }}</b>{% endif %}</span></div>
+          <small>{{ day.label if loop.first or loop.last or loop.index in (4,7,10) else '' }}</small>
         </div>
         {% endfor %}
       </div>
-      {% else %}<p class="overview-empty">暂无可展示的跨被试实验结果。</p>{% endif %}
-    </div>
-    {% if dashboard.runs %}<p class="overview-evaluation-note">{{ dashboard.comparison_note }}</p>{% endif %}
-  </section>
-  <section class="overview-panel overview-preparation" aria-labelledby="preparationTitle">
-    <header class="overview-panel-head"><h2 id="preparationTitle">EEG 数据制备</h2><a class="overview-link" href="/datasets?tab=eeg">查看特征 {{ icon('arrow', 14) }}</a></header>
-    <div class="overview-preparation-steps">
-      <a href="/eeg"><strong>{{ dashboard.raw_files }}</strong><span>原始 MAT 文件</span><small>SEED-IV · 滤波与质量检查</small></a>
-      <span class="overview-step-arrow" aria-hidden="true">→</span>
-      <a href="/datasets?tab=eeg"><strong>{{ dashboard.feature_sets }}</strong><span>已制备特征集</span><small>查看特征与处理参数</small></a>
-      <span class="overview-step-arrow" aria-hidden="true">→</span>
-      <a href="/training"><strong>LOSO</strong><span>跨被试训练</span><small>配置模型与评估协议</small></a>
-    </div>
-  </section>
-  </div>
-  <section class="overview-panel overview-resources" aria-labelledby="resourcesTitle">
-    <header class="overview-panel-head"><h2 id="resourcesTitle">数据资源与实验动态</h2></header>
-    <div class="overview-resource-body" role="region" aria-label="数据集与近期问卷" tabindex="0">
-      <section aria-labelledby="datasetsTitle">
-        <h3 id="datasetsTitle">多模态数据集接入状态</h3>
-        <div class="overview-datasets">
-          {% for dataset in dashboard.datasets %}
-          <div class="overview-dataset-row">
-            <a href="/datasets" class="overview-dataset-name">{{ dataset.name }}</a>
-            <span class="overview-dataset-modalities {{ 'overview-accuracy' if dataset.has_eeg else '' }}" {% if dataset.has_eeg %}title="EEG 核心数据集"{% endif %}>{{ dataset.modalities|join(' / ') }}</span>
-            <span class="overview-dataset-status">{{ dataset.status }}</span>
-          </div>
+      <p class="wb-chart-note">按指标记录时间统计 · 含部分折实验</p>
+    </section>
+    <section class="wb-card wb-collection" id="wbCollectionPanel" aria-labelledby="wbCollectionTitle">
+      <header class="wb-heading"><div class="wb-heading-name">{{ icon('file', 18) }}<h2 id="wbCollectionTitle">实验准备</h2></div><a class="wb-link" href="/surveys/new">新建问卷 {{ icon('arrow', 13) }}</a></header>
+      <div class="wb-collection-content">
+        <a class="wb-materials" href="/media" aria-label="素材库，{{ dashboard.media_formal }}个正式选材，共{{ dashboard.media_total }}个素材">
+          {% set formal_ratio = dashboard.media_formal / dashboard.media_total * 100 if dashboard.media_total else 0 %}
+          <div class="wb-selection-ring" style="--selection:{{ formal_ratio }}%"><div><strong>{{ dashboard.media_formal }}</strong><small>正式选材</small></div></div>
+          <span class="wb-material-total">共 {{ dashboard.media_total }} 个素材</span>
+        </a>
+        <div class="wb-quadrants" aria-label="素材库登记的情绪象限预分类">
+          {% for quadrant in dashboard.media_distribution %}
+          <div class="wb-quadrant" title="{{ quadrant.description }} · 素材预分类"><span>{{ quadrant.name }}</span><div><i style="width:{{ quadrant.count / dashboard.media_total * 100 if dashboard.media_total else 0 }}%"></i></div><strong>{{ quadrant.count }}</strong></div>
           {% endfor %}
+          <small>素材预分类{% if dashboard.media_unclassified %} · {{ dashboard.media_unclassified }} 个未标注{% endif %}</small>
         </div>
-      </section>
-      <section class="overview-recent" aria-labelledby="recentTitle">
-        <h3 id="recentTitle">最近问卷会话</h3>
-        {% for survey in dashboard.recent_surveys %}
-        <div class="overview-survey-row">
-          <div class="overview-survey-title">
-            <a href="/survey-data?survey_id={{ survey.id|urlencode }}&amp;tab=responses">{{ survey.title }}</a>
-            <time datetime="{{ survey.updated_at }}">{{ survey.updated_at[:10] }}</time>
-          </div>
-          <span>{{ survey.n_responses }} 份答卷</span>
-          <span class="overview-survey-status">{{ '收集中' if survey.status == 'open' else ('已归档' if survey.status == 'archived' else '已关闭') }}</span>
-        </div>
-        {% else %}<p class="overview-empty">暂无问卷记录。</p>{% endfor %}
-      </section>
-    </div>
-  </section>
+      </div>
+      <div class="wb-survey-heading"><span>近期问卷</span><span>{{ dashboard.surveys }} 份问卷 · {{ dashboard.valid_responses }} 份有效答卷</span></div>
+      <div class="wb-recent-surveys">
+        {% for survey in dashboard.recent_surveys %}<a href="/survey-data?survey_id={{ survey.id|urlencode }}"><strong>{{ survey.title }}</strong><time datetime="{{ survey.updated_at }}">{{ survey.updated_at[5:10] }}</time><span>{{ survey.n_responses }} 份答卷</span>{{ icon('chevron', 12) }}</a>{% else %}<span class="wb-status-message">暂无问卷，创建后可在此查看采集动态。</span>{% endfor %}
+      </div>
+    </section>
+    <section class="wb-card wb-tasks" id="wbTaskPanel" aria-labelledby="wbTasksTitle">
+      <header class="wb-heading"><div class="wb-heading-name">{{ icon('activity', 18) }}<h2 id="wbTasksTitle">当前任务</h2><span class="wb-task-count" id="wbTaskCount">—</span></div></header>
+      <div id="wbTaskList" class="wb-task-list" aria-live="polite"><p class="wb-status-message">正在读取任务状态…</p></div>
+      <a class="wb-link" href="/system">任务记录 {{ icon('arrow', 13) }}</a>
+      <noscript><p class="wb-status-message">实时任务需要 JavaScript。</p></noscript>
+    </section>
+  </div>
 </div>
 {% endblock %}
-{% block footer %}
-<footer class="overview-footer">EmoStudio · 实验采集 · EEG 信号处理 · 多模态基准与模型训练</footer>
-{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='js/dashboard.js') }}?v=workspace-4"></script>{% endblock %}
