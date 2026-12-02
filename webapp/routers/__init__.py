@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from . import external_datasets
 from . import account, core, dashboard_queue, datasets, dda, experiment, files, media, prep, public_survey, raw_eeg, records, survey
 
 # 顺序有意义：先注册的优先匹配。同一前缀下「字面量」路由必须早于「参数化」路由。
@@ -33,6 +34,7 @@ ALL_ROUTERS: list[APIRouter] = [
     media.router,
     prep.router,
     datasets.router,
+    external_datasets.router,
     raw_eeg.router,
     dda.router,
     files.router,

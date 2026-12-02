@@ -40,7 +40,7 @@
             <td>{{ source.task }}</td>
             <td><span class="badge badge-{{ statuses[source.local_status][1] }}">{{ statuses[source.local_status][0] }}</span></td>
             <td>{{ eeg_states[source.eeg_preparation] }}</td>
-            <td><button class="btn btn-soft btn-sm" type="button" data-catalog-detail="{{ source.id }}">详情</button></td>
+            <td><a class="btn btn-primary btn-sm" href="/datasets/source/{{ source.id }}">浏览数据</a> <button class="btn btn-soft btn-sm" type="button" data-catalog-detail="{{ source.id }}">详情</button></td>
           </tr>
           {% endfor %}
         </tbody>

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block body_class %}source-page{% endblock %}
+{% block page_header %}{% endblock %}
+{% block breadcrumbs %}
+  <a class="icon-btn source-back" href="/datasets" aria-label="返回数据集目录" title="返回数据集目录">←</a>
+  <div class="crumbs"><a class="crumb-root" href="/datasets">数据集</a><span class="crumb-sep">/</span><h1 class="source-title">{{ source.name }}</h1></div>
+{% endblock %}
+{% block topbar_context %}<div id="sourceStats" class="source-stats" aria-label="数据集概览" aria-live="polite"></div>{% endblock %}
+{% block topbar_tools %}
+  <button class="btn btn-soft btn-sm" id="sourceRefresh" type="button">刷新</button>
+  <details class="source-help"><summary class="icon-btn" aria-label="只读浏览说明" title="浏览说明">{{ icon('info', 16) }}</summary><div class="source-help-body"><strong>{{ source.name }} 浏览说明</strong><p>{{ description }}</p><div id="sourceNotice" role="status"></div></div></details>
+{% endblock %}
+{% block title %}{{ source.name }} 数据浏览 · {{ app_name }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', path='css/external_dataset.css') }}?v=metadata-6">{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div id="sourceBrowser" data-source="{{ source.id }}">
+  <section class="panel source-filter-panel">
+    <div class="panel-body source-filters" role="search" aria-label="筛选数据">
+      <div class="field"><label for="sourcePartition">{{ '划分' if source.id in ('meld','emorynlp') else '会话' }}</label><select class="select" id="sourcePartition"><option value="">全部</option></select></div>
+      <div class="field"><label for="sourceGroup">{{ '数据类型' if source.id == 'seed-iv' else '场景' if source.id == 'emorynlp' else '目录' if source.id == 'noxi' else '对话' }}</label><select class="select" id="sourceGroup"><option value="">全部</option></select></div>
+      <div class="field" {% if source.id in ('seed-iv','noxi') %}hidden{% endif %}><label for="sourceEmotion">情绪标签</label><select class="select" id="sourceEmotion"><option value="">全部</option></select></div>
+      <div class="field source-search"><label for="sourceQuery">搜索</label><input class="input" id="sourceQuery" type="search" placeholder="{{ '文件名或被试编号' if source.id == 'seed-iv' else '发言、说话人或样本编号' }}"></div>
+    </div>
+  </section>
+  <p id="sourceError" class="source-error" role="alert" hidden></p>
+  <div class="source-workspace">
+    <section class="panel source-list" aria-label="样本列表">
+      <div class="panel-head"><h3 class="panel-title">{{ '文件列表' if source.id in ('seed-iv','noxi') else '发言列表' }}</h3><span class="small muted" id="sourceCount" role="status">正在读取…</span></div>
+      <div class="table-scroll"><table class="data"><thead id="sourceHead"></thead><tbody id="sourceRows"></tbody></table></div>
+      <p id="sourceEmpty" class="muted source-empty" hidden>没有符合条件的数据。</p>
+      <div class="panel-body source-pager"><button type="button" class="btn btn-soft btn-sm" id="sourcePrev">上一页</button><span id="sourcePage" class="muted small"></span><button type="button" class="btn btn-soft btn-sm" id="sourceNext">下一页</button></div>
+    </section>
+    <section class="panel source-detail" aria-label="样本详情" aria-live="polite"><div class="panel-head"><h3 class="panel-title">样本详情</h3></div><div class="panel-body" id="sourceDetail"><p class="muted">选择左侧样本查看内容。</p></div></section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='js/external_dataset.js') }}?v=metadata-6"></script>{% endblock %}

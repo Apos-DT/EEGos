@@ -75,6 +75,11 @@ def _local_status(source_id):
     directory = EXTERNAL_DATA_DIR / source_id / "raw"
     relative_path = f"data/external/{source_id}/raw"
     if source_id == "meld":
+        if (all((directory / "annotations" / f"{split}_sent_emo.csv").is_file()
+                for split in ("train", "dev", "test"))
+                and all((directory / name).is_dir() for name in
+                        ("train_splits", "dev_splits_complete", "output_repeated_splits_test"))):
+            return "available", relative_path
         if (directory / "MELD.Raw.tar.gz").is_file():
             return "unverified", relative_path
         if all((directory / "annotations" / f"{split}_sent_emo.csv").is_file()
@@ -88,6 +93,8 @@ def _local_status(source_id):
                    for split in ("trn", "dev", "tst")):
                 return "available", relative_path
     elif source_id in {"noxi", "iemocap"}:
+        if source_id == "iemocap" and any(directory.glob("IEMOCAP_full_release/Session*/dialog/EmoEvaluation/Ses*.txt")):
+            return "available", relative_path
         if directory.is_dir() and any(directory.iterdir()):
             return "unverified", relative_path
         return "access_required", relative_path
