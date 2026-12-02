@@ -35,7 +35,7 @@
     preview.values.forEach((values,i)=>{
       const amp=Math.max(1,...values.map(Math.abs)),middle=25+i*48;
       const line=document.createElementNS(ns,"line");for(const [k,v] of Object.entries({x1:90,x2:810,y1:middle,y2:middle,stroke:"#dfe8e8"}))line.setAttribute(k,v);svg.append(line);
-      const label=document.createElementNS(ns,"text");label.setAttribute("x","0");label.setAttribute("y",middle+4);label.setAttribute("font-size","12");label.textContent=preview.channels[i];svg.append(label);
+      const label=document.createElementNS(ns,"text");label.setAttribute("x","0");label.setAttribute("y",middle+4);label.style.fontSize="var(--text-caption)";label.textContent=preview.channels[i];svg.append(label);
       const poly=document.createElementNS(ns,"polyline");poly.setAttribute("fill","none");poly.setAttribute("stroke","#138677");poly.setAttribute("stroke-width","1");poly.setAttribute("points",values.map((v,j)=>`${90+720*j/(values.length-1)},${middle-v/amp*19}`).join(" "));svg.append(poly);
     });
     $("rawSignalPreview").replaceChildren(svg,node("p","首个 trial 前 20 秒；各导独立缩放，仅供波形检查。幅值单位与采样率在处理参数中确认。","hint"));

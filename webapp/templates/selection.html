@@ -56,7 +56,7 @@
         {% if data.available %}
         <div class="stats-grid" style="grid-template-columns:repeat(2,1fr);margin-top:0">
           <div class="stat-card" style="padding:13px;box-shadow:none"><div class="stat-top"><span>总材料</span>{{ icon('layers', 15) }}</div><div class="stat-value">{{ data.total }}</div><div class="stat-foot">四象限 × 两模态</div></div>
-          <div class="stat-card" style="padding:13px;box-shadow:none"><div class="stat-top"><span>S / A / B</span>{{ icon('shield', 15) }}</div><div class="stat-value" style="font-size:20px">{{ data.grade_counts.S }} / {{ data.grade_counts.A }} / {{ data.grade_counts.B }}</div><div class="stat-foot">无 C / D</div></div>
+          <div class="stat-card" style="padding:13px;box-shadow:none"><div class="stat-top"><span>S / A / B</span>{{ icon('shield', 15) }}</div><div class="stat-value" style="font-size:var(--text-title-small)">{{ data.grade_counts.S }} / {{ data.grade_counts.A }} / {{ data.grade_counts.B }}</div><div class="stat-foot">无 C / D</div></div>
         </div>
         <div class="mini-grade-grid mt-3">
           {% for g in ['S','A','B','C','D'] %}
@@ -87,7 +87,7 @@
     {% for group in data.groups %}
     <div class="group-card">
       <div class="k">{{ '视频' if group.key.startswith('video') else '音乐' }} · {{ group.key.split('/')[1] }}</div>
-      <div class="v">{{ group.n }}<small style="font-size:10px;color:#9aa8b8"> 条</small></div>
+      <div class="v">{{ group.n }}<small style="font-size:var(--text-micro);color:var(--text-tertiary)"> 条</small></div>
       <div class="d">均分 {{ group.mean }} · 最低 {{ grade(group.min_grade) }}</div>
     </div>
     {% endfor %}

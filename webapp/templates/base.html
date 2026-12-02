@@ -7,12 +7,13 @@
   <meta name="color-scheme" content="light">
   <title>{% block title %}{{ page_title }} · {{ app_name }}{% endblock %}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d3b4f'/%3E%3Cpath d='M10 34h8l4-12 7 24 5-18 4 6h16' fill='none' stroke='%235eead4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=sidebar-brand-1">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/ui.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/account.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=type-1">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/ui.css') }}?v=type-1">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/account.css') }}?v=type-1">
   {% block styles %}{% endblock %}
+  <link rel="stylesheet" href="/static/css/typography.css?v=type-1">
 </head>
-<body data-page="{{ page }}">
+<body data-page="{{ page }}" class="{% block body_class %}{% endblock %}">
 <a class="skip-content" href="#mainContent">跳到页面内容</a>
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
@@ -33,29 +34,18 @@
       {% endfor %}
     </nav>
 
-    <div class="sidebar-foot">
-      <div class="sidebar-meta">
-        <span>{{ icon('lock', 13) }} Local only</span>
-        <span>·</span>
-        <span>{{ docs_count }} 份文档</span>
-      </div>
-      <div class="sidebar-meta">
-        <span>研究者 · 赵祥生</span>
-        <span>·</span>
-        <span>软件工程</span>
-      </div>
-    </div>
   </aside>
 
   <div class="main-shell">
     <header class="topbar">
       <div class="topbar-left">
         <button class="icon-btn menu-toggle" id="menuToggle" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false">{{ icon('grid', 20) }}</button>
-        <div class="crumbs">
+        {% block breadcrumbs %}<div class="crumbs">
           <span class="crumb-root">{{ app_name }}</span>
           <span class="crumb-sep">/</span>
           <span class="crumb-current">{{ page_title }}</span>
         </div>
+        {% endblock %}
         {% block topbar_context %}{% endblock %}
       </div>
       <div class="topbar-right">
@@ -79,7 +69,7 @@
     </header>
 
     <main class="content" id="mainContent">
-      <div class="page-head">
+      {% block page_header %}<div class="page-head">
         <div>
           <h1 class="page-title">{{ page_title }}</h1>
           {% if page_description %}<p class="page-description">{{ page_description }}</p>{% endif %}
@@ -87,6 +77,7 @@
         <div class="page-actions">{% block actions %}{% endblock %}</div>
       </div>
 
+      {% endblock %}
       {% block content %}{% endblock %}
 
       {% block footer %}
