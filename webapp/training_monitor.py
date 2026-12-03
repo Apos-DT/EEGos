@@ -112,7 +112,10 @@ def _progress(output, params, status):
     total = _integer(progress.get("planned_folds"))
     if not total:
         sessions = 1 if params.get("target_session", params.get("target-session")) else 3
-        total = sessions if params.get("setting") == "cross-session" else sessions * (1 if params.get("target_subject", params.get("target-subject")) else 15)
+        if "variant" in params and params.get("setting") in {"loso", "subject-dependent"}:
+            total = 1 if params.get("target_subject", params.get("target-subject")) else 3 if params.get("synthetic") else 15
+        else:
+            total = sessions if params.get("setting") == "cross-session" else sessions * (1 if params.get("target_subject", params.get("target-subject")) else 15)
         limit = _integer(params.get("max_folds", params.get("max-folds")))
         if limit: total = min(total, limit)
     current_fold = None
@@ -123,7 +126,7 @@ def _progress(output, params, status):
         if event.get("event") == "fold_started":
             current_fold = event.get("fold")
             current_epoch = None
-        elif event.get("event") == "epoch_evaluated":
+        elif event.get("event") in {"epoch_evaluated", "epoch"}:
             current_epoch = event.get("epoch")
     if heartbeat:
         current_fold = heartbeat.get("fold", current_fold)
@@ -166,13 +169,15 @@ def _snapshot():
         groups = {}
         for proc in rows:
             command = proc.get("CommandLine") or ""
-            if not ("run_seed4_dda.py" in command or re.search(r"-m\s+eeg_emostudio\s+train(?:\s|$)", command)):
+            if not ("run_seed4_dda.py" in command or "webapp.integrations.rmcca_engine.runner" in command or re.search(r"-m\s+eeg_emostudio\s+train(?:\s|$)", command)):
                 continue
             options = flags(command)
             if "run_seed4_dda.py" in command:
                 options.setdefault("algorithm", "UDDA")
                 options.setdefault("setting", "cross-subject")
                 options.setdefault("epochs", "600")
+            if "webapp.integrations.rmcca_engine.runner" in command:
+                options["model"] = "RMCCA-AE"
             output = _output(options.get("output-dir") or options.get("out"))
             if output is None: continue
             group = groups.setdefault(str(output), {"output": output, "params": options, "processes": []})

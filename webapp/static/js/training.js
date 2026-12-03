@@ -3,6 +3,7 @@
   let busy = false;
   const method = () => $("input[name='model']:checked").value;
   const isDDA = () => method() === "dda";
+  const isRMCCA = () => method() === "rmcca";
   function setTrainingView(view) {
     $(".training-layout").dataset.trainingView = view;
     ["config", "monitor"].forEach(name => {
@@ -14,8 +15,13 @@
 
   function syncConfig() {
     const dda = isDDA();
-    $("#standardConfig").hidden = dda;
-    $("#standardConfig").disabled = dda;
+    const rmcca = isRMCCA();
+    const special = dda || rmcca;
+    $("#standardConfig").hidden = special;
+    $("#standardConfig").disabled = special;
+    $("#rmccaConfig").hidden = !rmcca;
+    $("#rmccaConfig").disabled = !rmcca;
+    $("#rmccaSession").disabled = $("#rmccaSource").value === "synthetic";
     $("#ddaConfig").hidden = !dda;
     $("#ddaConfig").disabled = !dda;
     const crossSession = $("#ddaSetting").value === "cross-session";
@@ -26,7 +32,7 @@
     const subjects = $("#ddaSubject").value ? 1 : 15;
     const folds = crossSession ? sessions : sessions * subjects;
     const limit = Number($("#ddaMaxFolds").value);
-    $("#quickDemo").hidden = dda;
+    $("#quickDemo").hidden = special;
     const semi = $("#ddaAlgorithm").value === "SDDA";
     $("#ddaLabelField").hidden = !semi;
     $("#ddaAlgorithmHint").textContent = semi ? "目标域少量真标签参与训练" : "目标标签仅用于评估";
@@ -34,17 +40,30 @@
       field.hidden = method() !== "dualview";
       field.querySelector("input").disabled = method() !== "dualview";
     });
-    $("#methodHint").textContent = dda ? "MLP 骨干 · 动态域适配" : $("input[name='model']:checked").closest(".model-card").dataset.description;
-    const modelLabel = {dda: "DDA", mlp: "MLP", dgcnn: "DGCNN", dualview: "DualView"}[method()];
+    $("#methodHint").textContent = dda ? "MLP 骨干 · 动态域适配" : rmcca ? "EEG＋眼动 · DCCA 与重建" : $("input[name='model']:checked").closest(".model-card").dataset.description;
+    const modelLabel = {dda: "DDA", rmcca: "RMCCA-AE", mlp: "MLP", dgcnn: "DGCNN", dualview: "DualView"}[method()];
     $("#experimentSummary").textContent = dda
       ? `${modelLabel} / ${$("#ddaAlgorithm").value} · SEED-IV · ${crossSession ? "跨会话" : "跨被试"} · 运行 ${limit > 0 ? Math.min(limit, folds) : folds}/${folds} 折 × ${$("#ddaEpochs").value} 轮 · 种子 ${$("#ddaSeed").value}`
-      : `${modelLabel} · ${$("#datasetSelect").selectedOptions[0]?.textContent || "请选择数据集"} · ${$("#standardSetting").selectedOptions[0].textContent} · 最多 ${$("#epochs").value} 轮`;
-    $("#standardPipeline").hidden = dda;
+      : rmcca
+        ? `${modelLabel} · ${$("#rmccaSource").selectedOptions[0].textContent} · ${$("#rmccaVariant").selectedOptions[0].textContent} · ${$("#rmccaSetting").selectedOptions[0].textContent} · ${$("#rmccaFolds").selectedOptions[0].textContent} × ${$("#rmccaEpochs").value} 轮`
+        : `${modelLabel} · ${$("#datasetSelect").selectedOptions[0]?.textContent || "请选择数据集"} · ${$("#standardSetting").selectedOptions[0].textContent} · 最多 ${$("#epochs").value} 轮`;
+    $("#standardPipeline").hidden = special;
+    $("#rmccaIdle").hidden = !rmcca;
     $("#ddaIdle").hidden = !dda;
-    const unavailable = !dda && !$("#datasetSelect").value;
+    const unavailable = !special && !$("#datasetSelect").value;
     $("#trainSubmit").disabled = busy || unavailable;
     $("#topTrain").disabled = busy || unavailable;
     $("#quickDemo").disabled = busy || unavailable;
+  }
+
+  function collectRMCCA() {
+    const synthetic = $("#rmccaSource").value === "synthetic";
+    return {
+      synthetic, variant: $("#rmccaVariant").value, setting: $("#rmccaSetting").value,
+      session: synthetic ? null : Number($("#rmccaSession").value) || null,
+      epochs: Number($("#rmccaEpochs").value), seed: Number($("#rmccaSeed").value),
+      max_folds: Number($("#rmccaFolds").value), device: $("#rmccaDevice").value
+    };
   }
 
   function collectDDA() {
@@ -128,9 +147,11 @@
     document.getElementById("resultNote").textContent = runId && runId === "demo"
       ? "合成数据只用于软件验收"
       : `run_id: ${runId || "—"}`;
-    if (result.kind === "external_reproduction") {
+    if (Number.isFinite(overall.paper_protocol_peak_accuracy)) {
       $("#resultNote").textContent += ` · 目标测试峰值 ${EEG.formatPct(overall.paper_protocol_peak_accuracy)}（用于选取训练峰值，可能偏乐观）`;
     }
+    if (metrics.is_demo) $("#resultNote").textContent += " · 合成数据只用于流程验收";
+    else if (metrics.protocol?.full_benchmark === false) $("#resultNote").textContent += " · 流程检查／子集";
     setTrainingView("monitor");
     const pane = $("#trainingMonitorPane");
     const resultTop = $("#trainingResult").getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
@@ -156,8 +177,9 @@
     if (event) event.preventDefault();
     if (busy) return;
     const dda = isDDA();
-    const payload = dda ? collectDDA() : collect();
-    if (!dda && !payload.dataset_id) {
+    const rmcca = isRMCCA();
+    const payload = dda ? collectDDA() : rmcca ? collectRMCCA() : collect();
+    if (!dda && !rmcca && !payload.dataset_id) {
       EEG.toast("请选择一个特征数据集。", "error");
       return;
     }
@@ -166,9 +188,9 @@
     syncConfig();
     $("#trainingResult").classList.remove("show");
     setState("RUNNING", "blue");
-    EEG.startJob(dda ? "/api/integrations/dda/run" : "/api/train/run", payload, {
+    EEG.startJob(dda ? "/api/integrations/dda/run" : rmcca ? "/api/integrations/rmcca/run" : "/api/train/run", payload, {
       button,
-      pollTimeout: dda ? 7 * 24 * 60 * 60 * 1000 : undefined,
+      pollTimeout: dda || rmcca ? 7 * 24 * 60 * 60 * 1000 : undefined,
       successMessage: "训练完成，指标已加载。",
       onSuccess: (job) => { busy = false; syncConfig(); renderResult(job); },
       onFail: () => { busy = false; syncConfig(); setState("FAILED", "red"); },

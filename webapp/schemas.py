@@ -161,3 +161,17 @@ class DDARequest(BaseModel):
     beta: float = Field(0.3, ge=0, le=10)
     pseudo_threshold: float = Field(0.75, ge=0, le=1)
     eval_interval: int = Field(10, ge=1, le=600)
+
+
+class RMCCARequest(BaseModel):
+    setting: str = Field("loso", pattern="^(loso|subject-dependent)$")
+    variant: str = Field("fusion", pattern="^(fusion|eeg-only)$")
+    session: int | None = Field(None, ge=1, le=3)
+    target_subject: str | None = Field(None, pattern="^S(0[1-9]|1[0-5])$")
+    epochs: int = Field(30, ge=1, le=300)
+    seed: int = Field(42, ge=0, le=2**31 - 1)
+    max_folds: int = Field(1, ge=0, le=15)
+    batch_size: int = Field(50, ge=2, le=512)
+    lr: float = Field(.001, gt=0, le=1)
+    device: str = Field("auto", pattern="^(auto|cpu|cuda)$")
+    synthetic: bool = False

@@ -21,6 +21,7 @@
           <h3>1 · 选择方法 <span class="training-caption" id="methodHint"></span></h3>
           <div class="model-grid">
             <label class="model-card"><input type="radio" name="model" value="dda" {% if not request.query_params.get('dataset') %}checked{% endif %}><div class="model-inner"><span class="model-name">DDA</span></div></label>
+            <label class="model-card"><input type="radio" name="model" value="rmcca"><div class="model-inner"><span class="model-name">RMCCA-AE</span></div></label>
             {% for model in models if model.key != 'eegnet' %}
             <label class="model-card" data-description="{{ model.desc }}"><input type="radio" name="model" value="{{ model.key }}" {% if model.key == 'dualview' and request.query_params.get('dataset') %}checked{% endif %}><div class="model-inner"><span class="model-name">{{ model.name }}</span></div></label>
             {% endfor %}
@@ -79,6 +80,30 @@
             </div></details>
           </section>
         </fieldset>
+        <fieldset id="rmccaConfig" hidden disabled>
+          <section class="training-step"><h3>2 · 数据和方法</h3>
+            <p class="hint">SEED-IV 同步 EEG DE 与 31 维眼动。依据论文独立实现，非作者代码。</p>
+            <div class="form-grid">
+              <div class="field"><label for="rmccaSource">数据</label><select class="select" id="rmccaSource"><option value="real">本机 SEED-IV</option><option value="synthetic">合成数据 · 仅流程验收</option></select></div>
+              <div class="field"><label for="rmccaVariant">模型</label><select class="select" id="rmccaVariant"><option value="fusion">RMCCA-AE · EEG＋眼动</option><option value="eeg-only">EEG 单模态对照</option></select></div>
+            </div>
+          </section>
+          <section class="training-step"><h3>3 · 评估协议</h3>
+            <div class="form-grid">
+              <div class="field"><label for="rmccaSetting">数据划分</label><select class="select" id="rmccaSetting"><option value="loso">跨被试 · 留一被试</option><option value="subject-dependent">被试依赖 · 前 16 试次 / 后 8 试次</option></select></div>
+              <div class="field"><label for="rmccaSession">会话范围</label><select class="select" id="rmccaSession"><option value="">全部会话</option>{% for n in range(1, 4) %}<option value="{{ n }}">Session {{ n }}</option>{% endfor %}</select></div>
+              <div class="field"><label for="rmccaFolds">运行范围</label><select class="select" id="rmccaFolds"><option value="1">1 折 · 流程检查</option><option value="0">全部被试折</option></select></div>
+            </div>
+            <p class="hint">仅用训练集归一化，固定末轮评估。完整基准请选择全部会话、全部被试折、30 轮。</p>
+          </section>
+          <section class="training-step"><h3>4 · 训练参数</h3>
+            <div class="form-grid">
+              <div class="field"><label for="rmccaEpochs">训练轮数</label><input class="input" id="rmccaEpochs" type="number" min="1" max="300" value="30" required></div>
+              <div class="field"><label for="rmccaSeed">随机种子</label><input class="input" id="rmccaSeed" type="number" min="0" max="2147483647" value="42" required></div>
+              <div class="field"><label for="rmccaDevice">计算设备</label><select class="select" id="rmccaDevice"><option value="auto">自动选择</option><option value="cuda">CUDA</option><option value="cpu">CPU</option></select></div>
+            </div>
+          </section>
+        </fieldset>
     </div>
     <div class="training-submit-dock">
         <div class="training-review" aria-live="polite"><strong>本次实验</strong><p id="experimentSummary"></p></div>
@@ -105,6 +130,7 @@
         <span class="badge badge-neutral" id="runState">IDLE</span>
       </div>
       <div class="panel-body" id="trainingIdle">
+        <p class="hint" id="rmccaIdle" hidden>配对 SEED-IV EEG＋眼动 → 逐折训练 → 实验报告</p>
         <p class="hint" id="ddaIdle" hidden>SEED-IV 特征 → 域适配 → 逐折评估 → 实验报告</p>
         <details id="standardPipeline"><summary class="hint">查看训练流程</summary><div class="pipeline">
           <div class="pipe-step done"><span class="pipe-node">{{ icon('check', 12) }}</span><div><div class="pipe-label">读取特征与标签</div><div class="pipe-detail">校验形状、类别、被试</div></div><span class="pipe-state">就绪</span></div>

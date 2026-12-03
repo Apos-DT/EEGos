@@ -30,6 +30,8 @@ DDA 实现已内置于 `webapp/integrations/dda_engine/`，并保留上游 GPL v
 
 外部发布数据可用 `EEG_EXTERNAL_DATA_DIR` 指定，SEED-IV 用 `EEG_SEED_IV_DIR` 指定。本机将其集中于父目录“外部数据集”。
 
+RMCCA-AE 独立实现和 EEG 单模态对照在“模型训练”中运行；默认使用本机 SEED-IV EEG、眼动特征。详见 [RMCCA-AE 复现说明](docs/22_RMCCA_AE论文复现与系统集成.md)。
+
 ## 数据路径兼容
 
 存储记录保留 `data/...`、`artifacts/...` 逻辑路径，以保持既有数据集 ID 稳定；路径解析器将其映射到配置的实际目录。搬动数据后无需更改样本 ID。系统 SQLite 不纳入 Git。
